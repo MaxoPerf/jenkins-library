@@ -40,7 +40,9 @@ pipeline {
   stages {
     stage('Load test') {
       steps {
-        maxoperfRun(credentialsId: 'maxoperf-api-key', paths: '.maxoperf/tests/checkout.yml', onFailure: 'unstable')
+        // projectId can be left out if the account has one project, or if the test file or a target names one
+        maxoperfRun(credentialsId: 'maxoperf-api-key', projectId: 'prj-0123456789',
+                    paths: '.maxoperf/tests/checkout.yml', onFailure: 'unstable')
       }
     }
   }
@@ -58,7 +60,7 @@ In a scripted Pipeline, call the steps inside a `node` block:
 node {
   checkout scm
   def r = maxoperfRun(credentialsId: 'maxoperf-api-key', accountId: 'acn-0123456789',
-                      paths: '.maxoperf/tests/checkout.yml')
+                      projectId: 'prj-0123456789', paths: '.maxoperf/tests/checkout.yml')
   echo "${r.status} ${r.reportUrl}"
 }
 ```
@@ -109,8 +111,9 @@ library adds no build-page panel; the plugin does.
 - User values travel in a params file, never in a shell command line.
 - `cliPackage` is code that runs on your agents with the API key. Unlike the plugin, where only administrators set
   it, anyone who can edit a Jenkinsfile can set it here.
-- As with any Jenkins credential, people who can edit a job can use the credentials that job can see. Scope the key
-  to a folder when jobs are not equally trusted.
+- Anyone who can edit a job, its Jenkinsfile or its environment can run code with the credentials that job can use,
+  for example through `NODE_OPTIONS`, `PATH` or `npm_config_registry`. Where job authors are not trusted, use
+  folder-scoped credentials.
 
 ## Limitations
 
