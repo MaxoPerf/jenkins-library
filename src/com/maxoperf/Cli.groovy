@@ -5,7 +5,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurperClassic
 
 /**
- * All six library steps end here: validate the arguments, install the CLI into a private temp dir, run
+ * All library steps end here: validate the arguments, install the CLI into a private temp dir, run
  * {@code maxoperf ci} with a params file and gate on its exit code. No run, sync or gate logic.
  *
  * No user value is ever part of a shell string: values travel in the params file, and the constant scripts below read
@@ -23,6 +23,12 @@ class Cli implements Serializable {
         workspaceId: 'workspace-id',
         paths: 'paths',
         testIds: 'test-ids',
+        miniPerfApprovalFile: 'miniperf-approval-file',
+        runId: 'run-id',
+        reviewKey: 'review-key',
+        requestId: 'request-id',
+        authorizePreparation: 'authorize-preparation',
+        authorizeLive: 'authorize-live',
         tags: 'tags',
         noApply: 'no-apply',
         noAdopt: 'no-adopt',
@@ -150,7 +156,7 @@ class Cli implements Serializable {
         if (!String.valueOf(result.schemaVersion).startsWith('1.')) {
             script.error("MaxoPerf: unsupported result schemaVersion ${result.schemaVersion}; update the MaxoPerf library or cliPackage")
         }
-        if (command != 'run' && result.output) {
+        if (!(command in ['run', 'prepared-review', 'preparation-receipt']) && result.output) {
             script.echo(result.output.toString())
         }
         String message = result.message ?: ''

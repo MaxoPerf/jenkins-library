@@ -65,7 +65,47 @@ node {
 }
 ```
 
-Steps: `maxoperfRun`, `maxoperfPush`, `maxoperfApply`, `maxoperfPlan`, `maxoperfExport`, `maxoperfValidate`.
+Use `maxoperfRun`, `maxoperfPush`, `maxoperfApply`, `maxoperfPlan`, `maxoperfExport` and `maxoperfValidate` for tests and resources.
+
+For an existing MiniPerf run, inspect `maxoperfPreparedReview` and its quote privately before
+calling `maxoperfApprovePrepared` or `maxoperfDeclinePrepared` in a separate, manually gated step.
+Check `maxoperfPreparationStatus` after a lost reply. Reuse the request ID only for an identical retry.
+Read `maxoperfPreparationReceipt` for the actual operations and charges. Use a CLI version that
+supports preparation and keep the returned `output` out of build logs.
+
+## What the pull request comment shows
+
+With `prComment: true`, the posted pull request comment looks like this:
+
+```markdown
+![MaxoPerf logo](https://maxoperf.com/assets/ci/logo.svg) **MaxoPerf Load Test**
+
+![Failed](https://maxoperf.com/assets/ci/status-failed.svg?v=2) **Checkout soak — failed**
+
+**2 of 3 checks breached.** error rate (%) was **3** against **1**; throughput (hits/s) was **12** against **20**.
+
+| Check | Result | Limit | Status |
+| --- | ---: | ---: | --- |
+| error rate (%) | 3 | 1 | Breached |
+| throughput (hits/s) | 12 | 20 | Breached |
+| p95 latency (ms) | 640 | 800 | Passed |
+
+| Metric | Value |
+| --- | ---: |
+| Peak users | 25 |
+| Throughput | 34.0 hits/s |
+| Error rate | 1.4% |
+| Avg response | 480 ms |
+| p90 response | 640 ms |
+
+**Top error:** `ERR_CONNECTION_TIMED_OUT connect timeout` — 42 hits
+
+k6 · us-east-1, eu-west-1 · run-a1b2c3
+
+[Full report (sign-in)](https://app.maxoperf.com/runs/run-a1b2c3) · [Why criteria fail](https://maxoperf.com/docs/integrations/criteria-and-assets/)
+```
+
+The status badge and the metrics come from the run's executive summary. Run-over-run deltas are not shown yet. The report link opens the console and asks you to sign in. If the badge image cannot load, its alt text shows the same word.
 
 ## Parameters
 
@@ -79,6 +119,11 @@ anything is installed or run.
 | `projectId`, `workspaceId` | String | Project and workspace |
 | `paths` | String | Resource files or globs, one per line |
 | `testIds`, `tags` | String | `run`: existing tests by id or tag |
+| `miniPerfApprovalFile` | String | Private launch approval file for one saved test, absolute path outside the checkout (mode 600) |
+| `runId` | String | Existing MiniPerf run for preparation commands |
+| `reviewKey`, `requestId` | String | Exact reviewed key and a UUID for one approval or decline |
+| `authorizePreparation` | Boolean | Approve the reviewed launch preparation budget (default `false`) |
+| `authorizeLive` | Boolean | Approve the quoted live operations, evidence sharing and spending (default `false`) |
 | `configOverrides`, `vars` | String | `KEY=VALUE` lines |
 | `wait` | Boolean | `run`: wait for the verdict (default `true`) |
 | `cancelOnAbort` | Boolean | `run`: cancel started runs when the build is aborted (default `true`) |
@@ -101,7 +146,7 @@ anything is installed or run.
 | 2 (configuration), 3 (API or network), anything else | `FAILURE` |
 
 A step returns a map: `schemaVersion`, `command`, `exitCode`, `passed`, `results` (one entry per test), `testId`,
-`runId`, `status`, `reportUrl`, `output` (the `plan` and `export` documents), `message`, `cliSchemaVersion`. The
+`runId`, `status`, `reportUrl`, `output` (plan, export or preparation document), `message`, `cliSchemaVersion`. The
 library adds no build-page panel; the plugin does.
 
 ## Security
